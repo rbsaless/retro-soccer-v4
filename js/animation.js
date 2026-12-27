@@ -66,7 +66,7 @@ function drawParticles() {
 // celebrationTeamId + o celebSlot que a gente atribui aqui.
 function celebrateGoal(players, teamId, x, y) {
     spawnConfetti(x, y, 110);
-    spawnConfettiRain(canvas.width / 2, 36);
+    spawnConfettiRain(VIEW_W / 2, 36);
     const teammates = players.filter(p => p.teamId === teamId);
     teammates.forEach((p, i) => {
         const angle = (i / teammates.length) * Math.PI * 2;

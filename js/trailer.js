@@ -223,33 +223,33 @@ function trailerRenderTitleScene(progress) {
     const t = clamp(progress, 0, 1);
     const ease = 1 - Math.pow(1 - t, 3);
     ctx.fillStyle = `rgba(3,8,5,${0.72 - ease * 0.22})`;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
     // Faixas de luz varrendo a tela, estilo abertura de transmissão
     ctx.save();
     ctx.globalAlpha = 0.16 + ease * 0.12;
     ctx.fillStyle = '#FFEA00';
-    const sweepX = -260 + ease * (canvas.width + 520);
+    const sweepX = -260 + ease * (VIEW_W + 520);
     ctx.beginPath();
-    ctx.moveTo(sweepX, canvas.height); ctx.lineTo(sweepX + 150, 0);
-    ctx.lineTo(sweepX + 260, 0); ctx.lineTo(sweepX + 110, canvas.height);
+    ctx.moveTo(sweepX, VIEW_H); ctx.lineTo(sweepX + 150, 0);
+    ctx.lineTo(sweepX + 260, 0); ctx.lineTo(sweepX + 110, VIEW_H);
     ctx.closePath(); ctx.fill();
     ctx.restore();
 
     const titleSize = Math.round(20 + ease * 16);
-    pixelText('RETRO SOCCER', canvas.width / 2, canvas.height / 2 - 44, titleSize, '#FFEA00', 'center');
+    pixelText('RETRO SOCCER', VIEW_W / 2, VIEW_H / 2 - 44, titleSize, '#FFEA00', 'center');
     if (t > 0.35) {
         const subT = clamp((t - 0.35) / 0.4, 0, 1);
         ctx.globalAlpha = subT;
-        pixelText('WORLD EDITION', canvas.width / 2, canvas.height / 2 + 6, 15, '#FFFFFF', 'center');
+        pixelText('WORLD EDITION', VIEW_W / 2, VIEW_H / 2 + 6, 15, '#FFFFFF', 'center');
         ctx.globalAlpha = 1;
         const lineW = 340 * subT;
         ctx.fillStyle = '#2fa845';
-        ctx.fillRect(canvas.width / 2 - lineW / 2, canvas.height / 2 + 28, lineW, 5);
+        ctx.fillRect(VIEW_W / 2 - lineW / 2, VIEW_H / 2 + 28, lineW, 5);
     }
     if (t > 0.62) {
         ctx.globalAlpha = clamp((t - 0.62) / 0.3, 0, 1);
-        pixelText('SELEÇÕES · CLUBES · COPA DO MUNDO', canvas.width / 2, canvas.height / 2 + 58, 10, '#c9b6ff', 'center');
+        pixelText('SELEÇÕES · CLUBES · COPA DO MUNDO', VIEW_W / 2, VIEW_H / 2 + 58, 10, '#c9b6ff', 'center');
         ctx.globalAlpha = 1;
     }
 }
@@ -332,7 +332,7 @@ function trailerEntranceStep() {
     drawStadiumOverlay(Date.now() / 1000);
     ctx.restore();
 
-    pixelText(`${myTeamData.name}  x  ${oppTeamData.name}`, canvas.width / 2, 58, 13, '#FFEA00', 'center');
+    pixelText(`${myTeamData.name}  x  ${oppTeamData.name}`, VIEW_W / 2, 58, 13, '#FFEA00', 'center');
     return allArrived;
 }
 
@@ -369,23 +369,23 @@ function trailerRenderChampionScene() {
     const t = 1 - (trailerTimer / scene.duration);
 
     if (--trailerConfettiTimer <= 0) {
-        spawnConfettiRain(60 + Math.random() * (canvas.width - 120), 10);
+        spawnConfettiRain(60 + Math.random() * (VIEW_W - 120), 10);
         trailerConfettiTimer = 4;
     }
 
     ctx.fillStyle = 'rgba(6,10,22,0.92)';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    const glow = ctx.createRadialGradient(canvas.width / 2, canvas.height * 0.58, 20, canvas.width / 2, canvas.height * 0.58, canvas.width * 0.65);
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    const glow = ctx.createRadialGradient(VIEW_W / 2, VIEW_H * 0.58, 20, VIEW_W / 2, VIEW_H * 0.58, VIEW_W * 0.65);
     glow.addColorStop(0, 'rgba(255,215,0,0.35)');
     glow.addColorStop(1, 'rgba(255,215,0,0)');
     ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
-    pixelText('CAMPEÃO!', canvas.width / 2, 62, 22, '#FFFFFF', 'center');
+    pixelText('CAMPEÃO!', VIEW_W / 2, 62, 22, '#FFFFFF', 'center');
 
     const captain = championPlayers[0];
     const others = championPlayers.slice(1);
-    const cx = canvas.width / 2, cy = canvas.height * 0.64, radius = 125;
+    const cx = VIEW_W / 2, cy = VIEW_H * 0.64, radius = 125;
 
     captain.x = cx; captain.y = cy - radius * 0.5;
     others.forEach((p, i) => {
@@ -402,9 +402,9 @@ function trailerRenderChampionScene() {
     const trophyY = captain.y - 60 - lift * 95 + bob;
     drawTrophy(ctx, captain.x, trophyY, 1.6);
 
-    drawCrest(canvas.width / 2, canvas.height - 92, 40, myTeamData);
-    pixelText(myTeamData.name, canvas.width / 2, canvas.height - 56, 13, '#FFEA00', 'center');
-    pixelText(`OVR ${myTeamData.overall}`, canvas.width / 2, canvas.height - 40, 8, getOverallColor(myTeamData.overall), 'center');
+    drawCrest(VIEW_W / 2, VIEW_H - 92, 40, myTeamData);
+    pixelText(myTeamData.name, VIEW_W / 2, VIEW_H - 56, 13, '#FFEA00', 'center');
+    pixelText(`OVR ${myTeamData.overall}`, VIEW_W / 2, VIEW_H - 40, 8, getOverallColor(myTeamData.overall), 'center');
 
     updateParticles();
     drawParticles();
@@ -414,24 +414,24 @@ function trailerRenderClosingScene(progress) {
     const t = clamp(progress || 0, 0, 1);
     const ease = 1 - Math.pow(1 - t, 3);
     ctx.fillStyle = '#06101a';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    const glow = ctx.createRadialGradient(canvas.width / 2, canvas.height / 2, 10, canvas.width / 2, canvas.height / 2, canvas.width * 0.6);
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    const glow = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, 10, VIEW_W / 2, VIEW_H / 2, VIEW_W * 0.6);
     glow.addColorStop(0, `rgba(255,234,0,${0.10 + ease * 0.14})`);
     glow.addColorStop(1, 'rgba(255,234,0,0)');
     ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
     updateParticles();
     drawParticles();
 
-    pixelText('RETRO SOCCER', canvas.width / 2, canvas.height / 2 - 52, Math.round(18 + ease * 10), '#FFEA00', 'center');
+    pixelText('RETRO SOCCER', VIEW_W / 2, VIEW_H / 2 - 52, Math.round(18 + ease * 10), '#FFEA00', 'center');
     if (t > 0.3) {
         ctx.globalAlpha = clamp((t - 0.3) / 0.35, 0, 1);
-        pixelText('ESCOLHA SEU TIME. VENÇA A COPA.', canvas.width / 2, canvas.height / 2 - 6, 12, '#FFFFFF', 'center');
+        pixelText('ESCOLHA SEU TIME. VENÇA A COPA.', VIEW_W / 2, VIEW_H / 2 - 6, 12, '#FFFFFF', 'center');
         ctx.globalAlpha = 1;
     }
     if (t > 0.55 && Math.floor(Date.now() / 450) % 2 === 0) {
-        pixelText('▶ APERTE INICIAR JOGO', canvas.width / 2, canvas.height / 2 + 42, 11, '#2ecc71', 'center');
+        pixelText('▶ APERTE INICIAR JOGO', VIEW_W / 2, VIEW_H / 2 + 42, 11, '#2ecc71', 'center');
     }
 }
 
@@ -462,18 +462,18 @@ function trailerDrawCinematicOverlay(scene, progress) {
     ctx.save();
     // Letterbox
     ctx.fillStyle = 'rgba(0,0,0,0.92)';
-    ctx.fillRect(0, 0, canvas.width, barH);
-    ctx.fillRect(0, canvas.height - barH, canvas.width, barH);
+    ctx.fillRect(0, 0, VIEW_W, barH);
+    ctx.fillRect(0, VIEW_H - barH, VIEW_W, barH);
     pixelText('RETRO SOCCER', 16, barH / 2, 9, '#FFEA00', 'left');
-    pixelText('WORLD EDITION', canvas.width - 16, barH / 2, 8, 'rgba(255,255,255,0.75)', 'right');
+    pixelText('WORLD EDITION', VIEW_W - 16, barH / 2, 8, 'rgba(255,255,255,0.75)', 'right');
 
     // Progresso total do trailer
     const totalFrames = TRAILER_SCENES.reduce((sum, sc) => sum + sc.duration, 0);
     const doneFrames = TRAILER_SCENES.slice(0, trailerSceneIndex).reduce((sum, sc) => sum + sc.duration, 0) + elapsed;
     ctx.fillStyle = 'rgba(255,255,255,0.22)';
-    ctx.fillRect(0, canvas.height - 5, canvas.width, 5);
+    ctx.fillRect(0, VIEW_H - 5, VIEW_W, 5);
     ctx.fillStyle = '#FFEA00';
-    ctx.fillRect(0, canvas.height - 5, canvas.width * clamp(doneFrames / totalFrames, 0, 1), 5);
+    ctx.fillRect(0, VIEW_H - 5, VIEW_W * clamp(doneFrames / totalFrames, 0, 1), 5);
 
     // Legenda inferior com entrada deslizante
     const caption = trailerCaptionFor(scene);
@@ -482,7 +482,7 @@ function trailerDrawCinematicOverlay(scene, progress) {
         const ease = 1 - Math.pow(1 - slide, 3);
         const boxW = 430, boxH = 58;
         const boxX = 22 - (1 - ease) * (boxW + 40);
-        const boxY = canvas.height - barH - boxH - 18;
+        const boxY = VIEW_H - barH - boxH - 18;
         ctx.fillStyle = 'rgba(0,0,0,0.45)';
         ctx.fillRect(boxX + 4, boxY + 5, boxW, boxH);
         ctx.fillStyle = 'rgba(7,10,24,0.92)';
@@ -498,7 +498,7 @@ function trailerDrawCinematicOverlay(scene, progress) {
     // Flash branco no corte para a comemoração do gol
     if (scene.name === 'GOAL_CELEBRATE' && elapsed < 10) {
         ctx.fillStyle = `rgba(255,255,255,${0.55 * (1 - elapsed / 10)})`;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillRect(0, 0, VIEW_W, VIEW_H);
     }
     // Fade de entrada/saída de cada cena
     const fadeIn = clamp(elapsed / 12, 0, 1);
@@ -506,7 +506,7 @@ function trailerDrawCinematicOverlay(scene, progress) {
     const fade = Math.min(fadeIn, fadeOut);
     if (fade < 1) {
         ctx.fillStyle = `rgba(0,0,0,${(1 - fade) * 0.85})`;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillRect(0, 0, VIEW_W, VIEW_H);
     }
     ctx.restore();
 }
@@ -527,7 +527,7 @@ function endTrailer() {
     isGoalScored = false; celebrationTeamId = null;
     scoreMyTeam = 0; scoreOppTeam = 0; lastGoalTeam = 0; lastGoalTimer = 0;
     messageTimer = 0; activePlayer = null;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.clearRect(0, 0, VIEW_W, VIEW_H);
 
     matchState = 'MENU';
     document.getElementById('main-menu').style.display = 'flex';
@@ -548,21 +548,22 @@ function trailerEnterScene(scene) {
 function trailerLoop() {
     if (!trailerActive) { trailerLoopRunning = false; return; }
     trailerLoopRunning = true;
+    resetTransform(); // coordenadas lógicas na resolução real da tela
     // Trailer também espera as folhas do pack (sem modelo antigo).
     if (typeof playerSpritesV2Status === 'function' && playerSpritesV2Status() === 'loading') {
         ctx.fillStyle = '#0d2a18';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillRect(0, 0, VIEW_W, VIEW_H);
         ctx.fillStyle = '#ffffff';
         ctx.font = '16px "Press Start 2P", monospace';
         ctx.textAlign = 'center';
-        ctx.fillText('CARREGANDO JOGADORES...', canvas.width / 2, canvas.height / 2);
+        ctx.fillText('CARREGANDO JOGADORES...', VIEW_W / 2, VIEW_H / 2);
         requestAnimationFrame(trailerLoop);
         return;
     }
 
     const scene = TRAILER_SCENES[trailerSceneIndex];
     const progress = 1 - (trailerTimer / scene.duration);
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.clearRect(0, 0, VIEW_W, VIEW_H);
 
     if (scene.name === 'TITLE') trailerRenderTitleScene(progress);
     else if (scene.name === 'GOAL_ACTION') { trailerActionStep(progress); trailerRenderPitchFrame(1 + progress * 0.07, false); }

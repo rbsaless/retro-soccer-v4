@@ -348,18 +348,18 @@ function drawReplayOverlay() {
     if (!replayActive) return;
     ctx.save();
     ctx.fillStyle = 'rgba(0,0,0,0.55)';
-    ctx.fillRect(0, 0, canvas.width, 54);
-    ctx.fillRect(0, canvas.height - 34, canvas.width, 34);
+    ctx.fillRect(0, 0, VIEW_W, 54);
+    ctx.fillRect(0, VIEW_H - 34, VIEW_W, 34);
     pixelText('◀◀ REPLAY', 18, 27, 17, '#FFEA00', 'left');
     const scorer = celebrationTeamId === 1 ? myTeamData : oppTeamData;
     if (scorer) pixelText(`GOL DO ${teamAbbr(scorer)} · ${scoreMyTeam} x ${scoreOppTeam}`,
-        canvas.width - 18, 27, 11, '#FFFFFF', 'right');
+        VIEW_W - 18, 27, 11, '#FFFFFF', 'right');
     const progress = replayFrames.length > 1 ? replayIndex / (replayFrames.length - 1) : 1;
     ctx.fillStyle = 'rgba(255,255,255,0.25)';
-    ctx.fillRect(0, 54, canvas.width, 4);
+    ctx.fillRect(0, 54, VIEW_W, 4);
     ctx.fillStyle = '#FFEA00';
-    ctx.fillRect(0, 54, canvas.width * clamp(progress, 0, 1), 4);
-    pixelText('ESPAÇO / ENTER PARA PULAR O REPLAY', canvas.width / 2, canvas.height - 17, 9,
+    ctx.fillRect(0, 54, VIEW_W * clamp(progress, 0, 1), 4);
+    pixelText('ESPAÇO / ENTER PARA PULAR O REPLAY', VIEW_W / 2, VIEW_H - 17, 9,
         'rgba(255,255,255,0.9)', 'center');
     ctx.restore();
 }

@@ -2,6 +2,21 @@
 // Detalhando TUDO QUE ELE FAZ, basicamente ele define o canvas, configura o campo, gerencia o estado do jogo (menu, seleção de time, partida em andamento), lida com a entrada do teclado, atualiza a câmera, desenha o público e o estádio, e configura os jogadores em campo. Ele também gerencia a música de fundo e as estatísticas da partida.
 const canvas = document.getElementById('pitchCanvas');
 const ctx = canvas.getContext('2d');
+// Resolução lógica fixa do jogo; o backing store acompanha o tamanho
+// real na tela x devicePixelRatio (tablet DPR 2 = canvas 1800x1200),
+// senão o navegador estica 900x600 e tudo borra/serrilha.
+const VIEW_W = 900, VIEW_H = 600;
+let RENDER_SCALE = 1;
+function fitCanvasResolution() {
+    const rect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : null;
+    const cssW = rect && rect.width ? rect.width : VIEW_W;
+    const dpr = Math.min(2.5, Math.max(1, window.devicePixelRatio || 1));
+    RENDER_SCALE = Math.min(2.5, Math.max(1, cssW * dpr / VIEW_W));
+    const bw = Math.round(VIEW_W * RENDER_SCALE), bh = Math.round(VIEW_H * RENDER_SCALE);
+    if (canvas.width !== bw || canvas.height !== bh) { canvas.width = bw; canvas.height = bh; }
+}
+fitCanvasResolution();
+if (window.addEventListener) window.addEventListener('resize', fitCanvasResolution);
 
 // ======================================================
 // MUNDO / CAMPO
@@ -91,8 +106,8 @@ function setView(shakeX, shakeY, zoom) {
 function worldToScreen(x, y) {
     const dx = x - camera.x, dy = y - camera.y;
     return {
-        x: canvas.width / 2 + (dx * CAM_AX + dy * CAM_BX) * viewZoom + viewShakeX,
-        y: canvas.height / 2 + (dx * CAM_AY + dy * CAM_BY) * viewZoom + viewShakeY
+        x: VIEW_W / 2 + (dx * CAM_AX + dy * CAM_BX) * viewZoom + viewShakeX,
+        y: VIEW_H / 2 + (dx * CAM_AY + dy * CAM_BY) * viewZoom + viewShakeY
     };
 }
 // Profundidade na tela (maior = mais perto da câmera = desenha depois).
@@ -103,21 +118,21 @@ function depthOf(x, y) {
 // mundo (gramado, linhas, torcida, linhas do VAR) sai no ângulo diagonal.
 function applyGroundTransform() {
     ctx.setTransform(
-        CAM_AX * viewZoom, CAM_AY * viewZoom,
-        CAM_BX * viewZoom, CAM_BY * viewZoom,
-        canvas.width / 2 - (camera.x * CAM_AX + camera.y * CAM_BX) * viewZoom + viewShakeX,
-        canvas.height / 2 - (camera.x * CAM_AY + camera.y * CAM_BY) * viewZoom + viewShakeY
+        CAM_AX * viewZoom * RENDER_SCALE, CAM_AY * viewZoom * RENDER_SCALE,
+        CAM_BX * viewZoom * RENDER_SCALE, CAM_BY * viewZoom * RENDER_SCALE,
+        (VIEW_W / 2 - (camera.x * CAM_AX + camera.y * CAM_BX) * viewZoom + viewShakeX) * RENDER_SCALE,
+        (VIEW_H / 2 - (camera.x * CAM_AY + camera.y * CAM_BY) * viewZoom + viewShakeY) * RENDER_SCALE
     );
 }
-function resetTransform() { ctx.setTransform(1, 0, 0, 1, 0, 0); }
+function resetTransform() { ctx.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0); }
 // Fundo fora do campo projetado (entorno de terra/arquibancada do Futebol 96).
 function drawSurround() {
     resetTransform();
-    const g = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    const g = ctx.createLinearGradient(0, 0, 0, VIEW_H);
     g.addColorStop(0, '#173d24');
     g.addColorStop(1, '#0d2a18');
     ctx.fillStyle = g;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 }
 // Desenha jogadores (+ juiz, se pedido) e os dois gols ordenados pela
 // profundidade projetada, para quem está na frente cobrir quem está atrás
@@ -1361,13 +1376,14 @@ function step() {
         (matchState.startsWith('INTRO_') || matchState === 'PLAYING' || matchState === 'PENALTIES')) {
         if (!spritesWaitStartedAt) spritesWaitStartedAt = Date.now();
         if (Date.now() - spritesWaitStartedAt < 20000) {
+            resetTransform();
             ctx.save();
             ctx.fillStyle = '#0d2a18';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillRect(0, 0, VIEW_W, VIEW_H);
             ctx.fillStyle = '#ffffff';
             ctx.font = '16px "Press Start 2P", monospace';
             ctx.textAlign = 'center';
-            ctx.fillText('CARREGANDO JOGADORES...', canvas.width / 2, canvas.height / 2);
+            ctx.fillText('CARREGANDO JOGADORES...', VIEW_W / 2, VIEW_H / 2);
             ctx.restore();
             return;
         }
@@ -1507,6 +1523,7 @@ function step() {
     }
 
     ctx.restore();
+    resetTransform(); // HUD/overlays em coordenadas lógicas, na escala real
     // Corte de comemoração lateral do gol substitui o HUD normal; depois
     // dele o replay e a saída de bola seguem o fluxo existente.
     const goalSceneShowing = typeof drawGoalPresentation === 'function' && drawGoalPresentation();
@@ -1545,9 +1562,11 @@ let menuShowcaseElapsed = 0;
 function renderTeamSpriteCanvas(wrap, team, w, h) {
     if (!wrap || typeof drawPlayerSpriteV2 !== 'function') return false;
     const c = document.createElement('canvas');
-    c.width = w; c.height = h;
-    if (c.style) { c.style.width = '100%'; c.style.height = '100%'; c.style.imageRendering = 'pixelated'; }
+    const dpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+    if (c.style) { c.style.width = '100%'; c.style.height = '100%'; }
     const g = c.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
     const drew = drawPlayerSpriteV2(g, w / 2, h - 8, h * 0.92, {
         dir: 0, pose: 'stand', smooth: false, number: 10,
         skin: '#c88958', hair: '#241a12',

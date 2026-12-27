@@ -263,15 +263,11 @@
                 }
             }
             g.putImageData(img, 0, 0);
-            // Variante metade (80x96) por amostragem nearest: é a grade
-            // de 1px por unidade do modelo; em campo, desenhada perto de
-            // 1:1 sem suavizar, lê como o pixel art da prévia.
-            const half = document.createElement('canvas');
-            half.width = FRAME_W / 2; half.height = FRAME_H / 2;
-            const hg = half.getContext('2d');
-            hg.imageSmoothingEnabled = false;
-            hg.drawImage(c, 0, 0, half.width, half.height);
-            spr = { full: c, half };
+            // Variantes no tamanho exato de exibição (cache por tamanho):
+            // reduzir 160x192 -> ~69x82 com nearest gera pixels irregulares
+            // (borrão/serrilhado); a redução em etapas com suavização de
+            // qualidade preserva contorno e detalhe nítidos.
+            spr = { full: c, variants: new Map() };
             if (frameCache.size >= FRAME_CACHE_MAX) frameCache.clear();
             frameCache.set(key, spr);
             return spr;
@@ -355,6 +351,35 @@
         return [false, Math.floor(now / 650 + (o.phase || 0)) % 2];
     }
 
+    function displayVariant(spr, pw, ph) {
+        const key = pw + 'x' + ph;
+        let v = spr.variants.get(key);
+        if (v) return v;
+        let src = spr.full;
+        // Redução em etapas (metade por vez) com suavização: muito mais
+        // limpa que um único drawImage reduzindo ou nearest.
+        while (src.width > pw * 2 && src.height > ph * 2) {
+            const step = document.createElement('canvas');
+            step.width = Math.max(pw, Math.round(src.width / 2));
+            step.height = Math.max(ph, Math.round(src.height / 2));
+            const sg = step.getContext('2d');
+            sg.imageSmoothingEnabled = true;
+            if ('imageSmoothingQuality' in sg) sg.imageSmoothingQuality = 'high';
+            sg.drawImage(src, 0, 0, step.width, step.height);
+            src = step;
+        }
+        v = document.createElement('canvas');
+        v.width = pw; v.height = ph;
+        const vg = v.getContext('2d');
+        // Ampliar (menu) mantém pixel art com nearest; reduzir, qualidade.
+        vg.imageSmoothingEnabled = pw < FRAME_W || ph < FRAME_H;
+        if ('imageSmoothingQuality' in vg) vg.imageSmoothingQuality = 'high';
+        vg.drawImage(src, 0, 0, pw, ph);
+        if (spr.variants.size >= 6) spr.variants.clear();
+        spr.variants.set(key, v);
+        return v;
+    }
+
     // Desenha o jogador do pack. Retorna false se a folha ainda não
     // carregou (quem chamou usa o modelo antigo como fallback).
     function drawPlayerSpriteV2(ctx, x, groundY, height, o) {
@@ -372,18 +397,26 @@
 
         const scale = height / BODY_H;
         const dw = Math.round(FRAME_W * scale), dh = Math.round(FRAME_H * scale);
-        const sprImg = dh <= 118 ? spr.half : spr.full;
+        // Escala física atual do contexto (RENDER_SCALE/DPR): a variante é
+        // gerada nos pixels reais da tela e desenhada 1:1, sem reamostrar.
+        let phys = 1;
+        try { const t = ctx.getTransform(); phys = Math.hypot(t.a, t.b) || 1; } catch (e) { phys = 1; }
+        const sprImg = displayVariant(spr,
+            Math.max(8, Math.round(dw * phys)), Math.max(8, Math.round(dh * phys)));
         const pose = o.pose || 'stand';
         let rot = 0, yOff = 0;
         if (pose === 'goalSlide') { rot = (o.flip ? 1 : -1) * 0.30; yOff = height * 0.16; }
         else if (pose === 'celebrate' && col === 15) yOff = -height * 0.045; // pulinho
 
         ctx.save();
-        ctx.translate(Math.round(x), Math.round(groundY + yOff));
+        // Posição encaixada na grade de pixels físicos: sem isso a variante
+        // 1:1 cai entre pixels e o navegador suaviza (borra) o desenho.
+        ctx.translate(Math.round(x * phys) / phys,
+            Math.round((groundY + yOff) * phys) / phys);
         if (rot) ctx.rotate(rot);
         if (o.diveFlip) ctx.scale(-1, 1); // mergulho p/ o outro lado
-        ctx.imageSmoothingEnabled = false; // pixel art nítido, sem borrar
-        ctx.drawImage(sprImg, -Math.round(dw / 2), -Math.round(FEET_Y * scale), dw, dh);
+        ctx.imageSmoothingEnabled = sprImg.width !== Math.round(dw * phys);
+        ctx.drawImage(sprImg, -dw / 2, -FEET_Y * scale, dw, dh);
 
         // Número real nas costas (o embutido foi apagado na recolorização),
         // sempre legível, sem espelhar.

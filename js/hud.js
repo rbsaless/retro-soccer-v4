@@ -189,7 +189,7 @@ function drawScoreBug() {
 function drawScreenHUD() {
     drawScoreBug();
 
-    const mapW = 210, mapH = 136, mapX = (canvas.width - mapW) / 2, mapY = canvas.height - mapH - 24;
+    const mapW = 210, mapH = 136, mapX = (VIEW_W - mapW) / 2, mapY = VIEW_H - mapH - 24;
     ctx.fillStyle = 'rgba(55,75,110,0.75)';
     ctx.fillRect(mapX, mapY, mapW, mapH);
     ctx.setLineDash([3, 3]);
@@ -213,16 +213,16 @@ function drawScreenHUD() {
 
     // Rodapé de controles da partida (teclas reais do jogo).
     pixelText('SETAS mover · S passe · D chute (Q junto = rasteiro) · E correr · A lançamento/carrinho · T área técnica · Q/W mentalidade · ESC pausa',
-        canvas.width / 2, canvas.height - 8, 8, 'rgba(255,255,255,0.85)', 'center');
+        VIEW_W / 2, VIEW_H - 8, 8, 'rgba(255,255,255,0.85)', 'center');
 
     const p1 = closestToBall[1], p2 = closestToBall[2];
-    if (p1) drawPlayerLabel(p1, 6, canvas.height - 6, 'left');
-    if (p2) drawPlayerLabel(p2, canvas.width - 6, canvas.height - 6, 'right');
+    if (p1) drawPlayerLabel(p1, 6, VIEW_H - 6, 'left');
+    if (p2) drawPlayerLabel(p2, VIEW_W - 6, VIEW_H - 6, 'right');
 
     if (messageTimer > 0) {
-        ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(0, canvas.height / 2 - 36, canvas.width, 72);
+        ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(0, VIEW_H / 2 - 36, VIEW_W, 72);
         ctx.font = '22px "Press Start 2P"'; ctx.fillStyle = '#FFEA00'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(matchMessage, canvas.width / 2, canvas.height / 2);
+        ctx.fillText(matchMessage, VIEW_W / 2, VIEW_H / 2);
         messageTimer--;
     }
 }
@@ -241,7 +241,7 @@ function drawPlayerLabel(p, x, y, align) {
 function drawIntroRosterColumn(team, starters, x, align) {
     const isLeft = align === 'left';
     const textX = isLeft ? x + 46 : x - 46;
-    const crestX = isLeft ? x + 16 : canvas.width - x - 16;
+    const crestX = isLeft ? x + 16 : VIEW_W - x - 16;
 
     drawCrest(crestX, 34, 34, team);
     pixelText(team.name, isLeft ? crestX + 26 : crestX - 26, 24, 13, '#FFFFFF', isLeft ? 'left' : 'right');
@@ -249,7 +249,7 @@ function drawIntroRosterColumn(team, starters, x, align) {
 
     starters.forEach((p, i) => {
         const rowY = 78 + i * 33;
-        const dotX = isLeft ? x : canvas.width - x;
+        const dotX = isLeft ? x : VIEW_W - x;
         const nameX = isLeft ? dotX + 14 : dotX - 14;
 
         ctx.beginPath();
@@ -268,11 +268,11 @@ function drawIntroRosterColumn(team, starters, x, align) {
 
 function drawIntroRosters(ctx) {
     ctx.fillStyle = 'rgba(6,10,22,0.88)';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
-    pixelText("ESCALAÇÕES", canvas.width / 2, 22, 16, '#FFEA00', 'center');
+    pixelText("ESCALAÇÕES", VIEW_W / 2, 22, 16, '#FFEA00', 'center');
     ctx.strokeStyle = 'rgba(255,255,255,0.25)';
-    ctx.beginPath(); ctx.moveTo(canvas.width / 2, 46); ctx.lineTo(canvas.width / 2, canvas.height - 20); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(VIEW_W / 2, 46); ctx.lineTo(VIEW_W / 2, VIEW_H - 20); ctx.stroke();
 
     drawIntroRosterColumn(myTeamData, matchStarters[1], 26, 'left');
     drawIntroRosterColumn(oppTeamData, matchStarters[2], 26, 'right');

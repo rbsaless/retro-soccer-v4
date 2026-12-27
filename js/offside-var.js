@@ -470,8 +470,8 @@ function drawVarOverlay() {
     const info = review.info;
     ctx.save();
     ctx.fillStyle = 'rgba(0,0,0,0.62)';
-    ctx.fillRect(0, 0, canvas.width, 64);
-    ctx.fillRect(0, canvas.height - 40, canvas.width, 40);
+    ctx.fillRect(0, 0, VIEW_W, 64);
+    ctx.fillRect(0, VIEW_H - 40, VIEW_W, 40);
     // Quadradinho de TV do VAR.
     ctx.strokeStyle = '#FFEA00'; ctx.lineWidth = 3;
     ctx.strokeRect(16, 14, 52, 36);
@@ -496,10 +496,10 @@ function drawVarOverlay() {
         title = varDecisionText(review);
         sub = 'DECISÃO DO VAR';
     }
-    pixelText(title, canvas.width / 2 + 30, 25, 13, '#FFFFFF', 'center');
-    if (sub) pixelText(sub, canvas.width / 2 + 30, 47, 9, '#FFEA00', 'center');
-    pixelText('ESPAÇO / ENTER PARA PULAR A CHECAGEM', canvas.width / 2,
-        canvas.height - 20, 9, 'rgba(255,255,255,0.9)', 'center');
+    pixelText(title, VIEW_W / 2 + 30, 25, 13, '#FFFFFF', 'center');
+    if (sub) pixelText(sub, VIEW_W / 2 + 30, 47, 9, '#FFEA00', 'center');
+    pixelText('ESPAÇO / ENTER PARA PULAR A CHECAGEM', VIEW_W / 2,
+        VIEW_H - 20, 9, 'rgba(255,255,255,0.9)', 'center');
     ctx.restore();
 }
 
