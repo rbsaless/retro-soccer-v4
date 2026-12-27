@@ -4,7 +4,7 @@
 
 Jogo de futebol retrô de seleções e clubes, feito em HTML, CSS e JavaScript puro, sem etapa de build. O campo usa proporções oficiais (105 x 68 m em escala própria), com grande/pequena área, marca do pênalti, círculo central e gol na mesma razão do campo real.
 
-**Jogar online:** https://raw.githack.com/rbsaless/retro-soccer-v3/main/index.html
+**Jogar online:** https://raw.githack.com/rbsaless/retro-soccer-v4/main/index.html
 
 ## Controles
 
