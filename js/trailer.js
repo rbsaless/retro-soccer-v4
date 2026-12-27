@@ -138,8 +138,8 @@ function trailerRenderPitchFrame(zoom, showHud) {
     ctx.save();
     // Mesmo pipeline da partida: gramado na projeção diagonal estilo
     // Futebol 96, jogadores/bola/gols em pé em coordenadas de tela.
-    matchSpriteScale = (zoom || 1) * 0.92;
-    setView(0, 0, (zoom || 1) * 0.82); // campo maior, mesmo enquadramento do trailer
+    matchSpriteScale = (zoom || 1) * 0.88;
+    setView(0, 0, (zoom || 1) * 0.67); // mesmo afastamento de câmera da partida
     if (typeof updateStadiumAmbience === 'function') updateStadiumAmbience();
     drawStadiumGround(Date.now() / 1000);
     drawActorsSorted(false);
@@ -324,8 +324,8 @@ function trailerEntranceStep() {
 
     updateCamera(FIELD_MID_X, FIELD_MID_Y - 20, 0.06);
     ctx.save();
-    matchSpriteScale = 0.80;
-    setView(0, 0, 0.55);
+    matchSpriteScale = 0.76;
+    setView(0, 0, 0.45);
     if (typeof updateStadiumAmbience === 'function') updateStadiumAmbience();
     drawStadiumGround(Date.now() / 1000);
     drawActorsSorted(false);

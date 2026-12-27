@@ -75,26 +75,26 @@ function updateCamera(targetX, targetY, ease) {
 const CAM_AX = 1.035, CAM_AY = 0.345;   // eixo do comprimento (+x) na tela
 const CAM_BX = -0.313, CAM_BY = 0.534;  // eixo da largura (+y), mais comprimido p/ o estádio entrar no enquadramento
 let viewShakeX = 0, viewShakeY = 0, viewZoom = 1;
-let matchViewZoom = 0.62;      // zoom suave da câmera da partida
-let matchSpriteScale = 0.92;   // jogadores/bola/gol não encolhem junto com o campo
+let matchViewZoom = 0.51;      // zoom suave da câmera da partida (campo visível ~22% maior em cada eixo)
+let matchSpriteScale = 0.88;   // jogadores/bola/gol quase no mesmo tamanho, só compensando o afastamento
 function actorViewScale() { return Math.max(viewZoom, matchSpriteScale || 0); }
 function updateMatchView() {
-    let targetZoom = 0.62;
-    let targetSprite = 0.92;
+    let targetZoom = 0.51;
+    let targetSprite = 0.88;
     if (matchState.startsWith('INTRO_')) {
-        targetZoom = 0.55;
-        targetSprite = matchState === 'INTRO_DISPERSE' ? 0.92 : 0.80;
+        targetZoom = 0.45;
+        targetSprite = matchState === 'INTRO_DISPERSE' ? 0.88 : 0.76;
     } else if (matchState === 'PENALTIES') {
-        targetZoom = 0.88;
-        targetSprite = 0.96;
+        targetZoom = 0.72;
+        targetSprite = 0.92;
     } else if (matchState === 'PLAYING') {
         const edge = clamp(Math.max(
             Math.abs(ball.x - FIELD_MID_X) / (FIELD_W / 2),
             Math.abs(ball.y - FIELD_MID_Y) / (FIELD_H / 2)), 0, 1);
-        targetZoom = 0.62 + edge * 0.10; // campo maior na tela; fecha um pouco nas bordas/gols
+        targetZoom = 0.51 + edge * 0.08; // mais campo visível; fecha um pouco nas bordas/gols
     } else if (matchState === 'HALFTIME' || matchState === 'FULLTIME') {
-        targetZoom = 0.68;
-        targetSprite = 0.88;
+        targetZoom = 0.56;
+        targetSprite = 0.84;
     }
     matchViewZoom = lerp(matchViewZoom, targetZoom, 0.045);
     matchSpriteScale = lerp(matchSpriteScale, targetSprite, 0.06);
@@ -1107,7 +1107,7 @@ function finishMatchSetup() {
     allPlayers = []; activePlayer = null; ball.owner = null; ball.lastKickPlayer = null; ball.lastTouchPlayer = null; ball.lastTouchTeam = 0; ball.shotInfo = null; if (typeof resetRestartState === 'function') resetRestartState();
     ball.x = FIELD_MID_X; ball.y = FIELD_MID_Y; ball.z = 0; ball.vx = 0; ball.vy = 0; ball.vz = 0;
     camera.x = FIELD_MID_X; camera.y = FIELD_MID_Y - 20;
-    matchViewZoom = 0.55; matchSpriteScale = 0.80;
+    matchViewZoom = 0.45; matchSpriteScale = 0.76;
 
     // Gera (ou recupera, se já gerado antes) o elenco de 22 jogadores de cada time.
     const squad1 = generateSquadForTeam(myTeamId);
