@@ -21,30 +21,31 @@ if (window.addEventListener) window.addEventListener('resize', fitCanvasResoluti
 // ======================================================
 // MUNDO / CAMPO
 // ======================================================
-// Campo em proporção oficial 105 x 68 m, com escala própria de
-// 32 unidades do jogo por metro. Assim, todas as marcações abaixo usam a
+// Campo ampliado +20% em cada eixo (4032 x 2611, ~126 x 82 m na escala
+// de 32 unidades/metro) a pedido do Romulo: mais espaco de jogo.
+// Marcacoes escaladas na mesma proporcao. Assim, todas as marcações abaixo usam a
 // mesma razão do campo real (a grande área não é mais uma versão achatada):
 // grande área 16,5 x 40,32 m; pequena área 5,5 x 18,32 m; pênalti a 11 m;
 // círculo central e arco com raio de 9,15 m; gol com 7,32 m de largura.
 const FIELD_UNITS_PER_METER = 32;
-const WORLD_W = 3640, WORLD_H = 2576;
-const FIELD_LEFT = 140, FIELD_RIGHT = 3500, FIELD_TOP = 120, FIELD_BOTTOM = 2296;
+const WORLD_W = 4312, WORLD_H = 3011;
+const FIELD_LEFT = 140, FIELD_RIGHT = 4172, FIELD_TOP = 120, FIELD_BOTTOM = 2731;
 
-const FIELD_W = FIELD_RIGHT - FIELD_LEFT, FIELD_H = FIELD_BOTTOM - FIELD_TOP; // 3360 x 2176
+const FIELD_W = FIELD_RIGHT - FIELD_LEFT, FIELD_H = FIELD_BOTTOM - FIELD_TOP; // 4032 x 2611 (+20% em cada eixo a pedido do Romulo)
 const FIELD_MID_X = FIELD_LEFT + FIELD_W / 2, FIELD_MID_Y = FIELD_TOP + FIELD_H / 2;
 
-const GOAL_HALF = 117;              // 3,66 m para cada lado (7,32 m no total)
+const GOAL_HALF = 140;              // 3,66 m para cada lado (7,32 m no total)
 const GOAL_TOP = FIELD_MID_Y - GOAL_HALF, GOAL_BOTTOM = FIELD_MID_Y + GOAL_HALF;
 const GOAL_CROSSBAR_Z = 48;         // altura jogável do travessão (escala visual do sprite)
 
-const CENTER_CIRCLE_RADIUS = 293;   // 9,15 m
-const PENALTY_BOX_DEPTH = 528;      // 16,5 m — profundidade da grande área
-const PENALTY_BOX_HALF_H = 645;     // 20,16 m — meia-largura da grande área
-const GOAL_BOX_DEPTH = 176;         // 5,5 m — profundidade da pequena área
-const GOAL_BOX_HALF_H = 293;        // 9,16 m — meia-largura da pequena área
-const PENALTY_SPOT_DIST = 352;      // 11 m — distância da marca do pênalti
-const CORNER_ARC_RADIUS = 32;       // 1 m
-const GOAL_NET_DEPTH = 54;          // profundidade visual da rede do gol
+const CENTER_CIRCLE_RADIUS = 352;   // 9,15 m
+const PENALTY_BOX_DEPTH = 634;      // 16,5 m — profundidade da grande área
+const PENALTY_BOX_HALF_H = 774;     // 20,16 m — meia-largura da grande área
+const GOAL_BOX_DEPTH = 211;         // 5,5 m — profundidade da pequena área
+const GOAL_BOX_HALF_H = 352;        // 9,16 m — meia-largura da pequena área
+const PENALTY_SPOT_DIST = 422;      // 11 m — distância da marca do pênalti
+const CORNER_ARC_RADIUS = 38;       // 1 m
+const GOAL_NET_DEPTH = 65;          // profundidade visual da rede do gol
 const fx = (p) => FIELD_LEFT + p * FIELD_W;
 const fy = (p) => FIELD_TOP + p * FIELD_H;
 const persp = (y) => 0.78 + 0.34 * clamp((y - FIELD_TOP) / FIELD_H, 0, 1);
@@ -901,7 +902,7 @@ function applyFoul(tackler, victim, kind, opts) {
 // a base de cada ponto vem da projeção do campo e a altura sobe na vertical.
 const GOAL_HEIGHT = 82;        // altura do travessão na tela (acima do goleiro)
 const GOAL_BACK_HEIGHT = 46;   // altura do fundo inclinado
-const GOAL_DEPTH_WORLD = 66;  // profundidade da caixa, em unidades do campo
+const GOAL_DEPTH_WORLD = 79;  // profundidade da caixa, em unidades do campo
 function drawGoal96(gx, side) {
     const dir = side === 0 ? -1 : 1; // para fora do campo
     const z = actorViewScale();
