@@ -491,7 +491,7 @@ function drawCrowd(time) {
     ctx.save();
     crowdFans.forEach(f => {
         const sp = worldToScreen(f.x, f.y);
-        if (sp.x < -24 || sp.x > canvas.width + 24 || sp.y < -24 || sp.y > canvas.height + 24) return;
+        if (sp.x < -24 || sp.x > VIEW_W + 24 || sp.y < -24 || sp.y > VIEW_H + 24) return;
         let waveBoost = 0;
         if (waveActive) {
             let d = Math.abs(f.perim - waveCenter);
@@ -513,7 +513,7 @@ function drawCrowd(time) {
     // Bandeiras tremulando nas arquibancadas.
     stadiumFlags.forEach(flag => {
         const sp = worldToScreen(flag.x, flag.y);
-        if (sp.x < -90 || sp.x > canvas.width + 90 || sp.y < -90 || sp.y > canvas.height + 90) return;
+        if (sp.x < -90 || sp.x > VIEW_W + 90 || sp.y < -90 || sp.y > VIEW_H + 90) return;
         const wave = Math.sin(time * (3.2 + excitement * 2.4) + flag.phase) * 7;
         ctx.strokeStyle = 'rgba(240,240,240,0.85)';
         ctx.lineWidth = 3;
@@ -564,10 +564,10 @@ function drawStadiumGround(time) {
     // inteiro existe, mas só a parte na tela é rasterizada por quadro.
     const det = CAM_AX * CAM_BY - CAM_AY * CAM_BX;
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-    [[-90, -90], [canvas.width + 90, -90], [-90, canvas.height + 90],
-     [canvas.width + 90, canvas.height + 90]].forEach(([sx, sy]) => {
-        const px = (sx - canvas.width / 2 - viewShakeX) / viewZoom;
-        const py = (sy - canvas.height / 2 - viewShakeY) / viewZoom;
+    [[-90, -90], [VIEW_W + 90, -90], [-90, VIEW_H + 90],
+     [VIEW_W + 90, VIEW_H + 90]].forEach(([sx, sy]) => {
+        const px = (sx - VIEW_W / 2 - viewShakeX) / viewZoom;
+        const py = (sy - VIEW_H / 2 - viewShakeY) / viewZoom;
         const wx = camera.x + (px * CAM_BY - py * CAM_BX) / det;
         const wy = camera.y + (CAM_AX * py - CAM_AY * px) / det;
         minX = Math.min(minX, wx); maxX = Math.max(maxX, wx);
@@ -585,7 +585,7 @@ function drawStadiumGround(time) {
 
 function drawCornerFlag(x, y, color, time) {
     const p = worldToScreen(x, y);
-    if (p.x < -40 || p.x > canvas.width + 40 || p.y < -70 || p.y > canvas.height + 40) return;
+    if (p.x < -40 || p.x > VIEW_W + 40 || p.y < -70 || p.y > VIEW_H + 40) return;
     const wave = Math.sin(time * 6 + x * 0.01 + y * 0.01) * 3;
     ctx.save();
     ctx.strokeStyle = '#f4f4f4';
@@ -602,7 +602,7 @@ function drawCornerFlag(x, y, color, time) {
 
 function drawFloodlight(x, y) {
     const p = worldToScreen(x, y);
-    if (p.x < -130 || p.x > canvas.width + 130 || p.y < -190 || p.y > canvas.height + 80) return;
+    if (p.x < -130 || p.x > VIEW_W + 130 || p.y < -190 || p.y > VIEW_H + 80) return;
     ctx.save();
     const glow = ctx.createRadialGradient(p.x, p.y - 128, 4, p.x, p.y - 128, 105);
     glow.addColorStop(0, 'rgba(255,255,220,0.34)');
@@ -635,7 +635,7 @@ function drawFloodlight(x, y) {
 
 function drawBench(team, centerX, time, coachPhase) {
     const base = worldToScreen(centerX, FIELD_BOTTOM + 48);
-    if (base.x < 110 || base.x > canvas.width - 110 || base.y < 80 || base.y > canvas.height - 40) return;
+    if (base.x < 110 || base.x > VIEW_W - 110 || base.y < 80 || base.y > VIEW_H - 40) return;
     const w = 190;
     ctx.save();
     ctx.translate(base.x, base.y);
@@ -694,7 +694,7 @@ function drawPhotographers(time) {
     });
     spots.forEach((spot, i) => {
         const p = worldToScreen(spot.x, spot.y);
-        if (p.x < -60 || p.x > canvas.width + 60 || p.y < -70 || p.y > canvas.height + 60) return;
+        if (p.x < -60 || p.x > VIEW_W + 60 || p.y < -70 || p.y > VIEW_H + 60) return;
         const d = spot.dir;
         const bob = Math.sin(time * 2.4 + i * 1.9) * 0.8;
         ctx.save();
@@ -771,7 +771,7 @@ function drawWarmingReserves(time) {
     runners.forEach((runner, i) => {
         const x = runner.baseX + Math.sin(time * 0.55 + runner.phase) * 72;
         const p = worldToScreen(x, FIELD_BOTTOM + 45);
-        if (p.x < -60 || p.x > canvas.width + 60 || p.y < -70 || p.y > canvas.height + 70) return;
+        if (p.x < -60 || p.x > VIEW_W + 60 || p.y < -70 || p.y > VIEW_H + 70) return;
         const kit = {
             shirt: runner.team.shirt, shirt2: runner.team.shirt2 || runner.team.trim,
             pattern: runner.team.pattern || 'solid', shorts: runner.team.shorts,
@@ -939,20 +939,20 @@ function startGoalPresentation(scoringTeam, side) {
 function drawGoalPresentationBackdrop(time) {
     const team = goalPresentation.teamId === 1 ? myTeamData : oppTeamData;
     const other = goalPresentation.teamId === 1 ? oppTeamData : myTeamData;
-    const sky = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    const sky = ctx.createLinearGradient(0, 0, 0, VIEW_H);
     sky.addColorStop(0, '#07111f');
     sky.addColorStop(0.58, '#13243a');
     sky.addColorStop(0.59, '#1d8f43');
     sky.addColorStop(1, '#146b32');
     ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
     // Arquibancada lateral em camadas, com torcida pulando.
     for (let row = 0; row < 11; row++) {
         const y = 42 + row * 27;
         ctx.fillStyle = row % 2 ? '#1c2a3a' : '#24364a';
-        ctx.fillRect(0, y, canvas.width, 27);
-        for (let x = 8 + (row % 2) * 7; x < canvas.width; x += 15) {
+        ctx.fillRect(0, y, VIEW_W, 27);
+        for (let x = 8 + (row % 2) * 7; x < VIEW_W; x += 15) {
             const seed = Math.sin(x * 12.9898 + row * 78.233) * 43758.5453;
             const r = seed - Math.floor(seed);
             const bounce = Math.abs(Math.sin(time * 7 + x * 0.08 + row)) * 5;
@@ -971,22 +971,22 @@ function drawGoalPresentationBackdrop(time) {
         drawAdBoard(ctx, i * 180, 342, 180, 42, ad);
     });
     ctx.fillStyle = '#1d8f43';
-    ctx.fillRect(0, 384, canvas.width, canvas.height - 384);
+    ctx.fillRect(0, 384, VIEW_W, VIEW_H - 384);
     for (let i = -2; i < 9; i++) {
         ctx.fillStyle = i % 2 ? 'rgba(255,255,255,0.07)' : 'rgba(0,80,35,0.12)';
         ctx.beginPath();
-        ctx.moveTo(i * 150, canvas.height);
-        ctx.lineTo(i * 150 + 150, canvas.height);
+        ctx.moveTo(i * 150, VIEW_H);
+        ctx.lineTo(i * 150 + 150, VIEW_H);
         ctx.lineTo(i * 150 + 260, 384);
         ctx.lineTo(i * 150 + 110, 384);
         ctx.closePath(); ctx.fill();
     }
     ctx.strokeStyle = 'rgba(255,255,255,0.9)';
     ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.moveTo(0, 516); ctx.lineTo(canvas.width, 478); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, 516); ctx.lineTo(VIEW_W, 478); ctx.stroke();
 
     // Refletores da cena.
-    [70, canvas.width - 70].forEach(x => {
+    [70, VIEW_W - 70].forEach(x => {
         const glow = ctx.createRadialGradient(x, 48, 2, x, 48, 120);
         glow.addColorStop(0, 'rgba(255,255,220,0.42)');
         glow.addColorStop(1, 'rgba(255,255,220,0)');
@@ -1118,7 +1118,7 @@ function drawGoalPresentation() {
     // GOOL gigante com entrada elástica.
     const pop = progress < 0.16 ? 0.55 + (progress / 0.16) * 0.58 : 1.13 - Math.min(0.13, (progress - 0.16) * 0.35);
     ctx.save();
-    ctx.translate(canvas.width / 2, 92);
+    ctx.translate(VIEW_W / 2, 92);
     ctx.scale(pop, pop);
     ctx.font = '92px "Press Start 2P"';
     ctx.textAlign = 'center';
@@ -1135,14 +1135,14 @@ function drawGoalPresentation() {
 
     // Autor, time e placar em faixa de transmissão.
     ctx.fillStyle = 'rgba(5,10,22,0.92)';
-    ctx.fillRect(0, canvas.height - 58, canvas.width, 58);
+    ctx.fillRect(0, VIEW_H - 58, VIEW_W, 58);
     ctx.fillStyle = team.shirt;
-    ctx.fillRect(0, canvas.height - 58, 14, 58);
+    ctx.fillRect(0, VIEW_H - 58, 14, 58);
     const scorerText = scorer ? `#${scorer.number} ${scorer.pname.toUpperCase()}` : team.name;
-    pixelText(scorerText, 34, canvas.height - 38, 17, '#ffffff', 'left');
-    pixelText(team.name, 34, canvas.height - 15, 10, '#ffea00', 'left');
+    pixelText(scorerText, 34, VIEW_H - 38, 17, '#ffffff', 'left');
+    pixelText(team.name, 34, VIEW_H - 15, 10, '#ffea00', 'left');
     pixelText(`${teamAbbr(myTeamData)} ${scoreMyTeam} x ${scoreOppTeam} ${teamAbbr(oppTeamData)}`,
-        canvas.width - 28, canvas.height - 29, 17, '#ffffff', 'right');
+        VIEW_W - 28, VIEW_H - 29, 17, '#ffffff', 'right');
 
     drawParticles();
     ctx.restore();
@@ -1154,14 +1154,14 @@ function drawStadiumIntroOverlay() {
     if (!myTeamData || !oppTeamData) return;
     ctx.save();
     ctx.fillStyle = 'rgba(4,12,20,0.88)';
-    ctx.fillRect(170, 72, canvas.width - 340, 58);
+    ctx.fillRect(170, 72, VIEW_W - 340, 58);
     ctx.strokeStyle = '#FFD84D'; ctx.lineWidth = 2;
-    ctx.strokeRect(170, 72, canvas.width - 340, 58);
+    ctx.strokeRect(170, 72, VIEW_W - 340, 58);
     drawCrest(215, 101, 34, myTeamData);
-    drawCrest(canvas.width - 215, 101, 34, oppTeamData);
+    drawCrest(VIEW_W - 215, 101, 34, oppTeamData);
     pixelText((myTeamData.name || '').toUpperCase(), 246, 96, 14, '#FFFFFF', 'left');
-    pixelText((oppTeamData.name || '').toUpperCase(), canvas.width - 246, 96, 14, '#FFFFFF', 'right');
-    pixelText('X', canvas.width / 2, 96, 16, '#FFD84D', 'center');
-    pixelText('ENTRADA DAS EQUIPES', canvas.width / 2, 118, 9, '#BFE3FF', 'center');
+    pixelText((oppTeamData.name || '').toUpperCase(), VIEW_W - 246, 96, 14, '#FFFFFF', 'right');
+    pixelText('X', VIEW_W / 2, 96, 16, '#FFD84D', 'center');
+    pixelText('ENTRADA DAS EQUIPES', VIEW_W / 2, 118, 9, '#BFE3FF', 'center');
     ctx.restore();
 }
