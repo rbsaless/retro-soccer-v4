@@ -437,7 +437,10 @@ function refreshTeamCard() {
 
     teamCardNameEl.textContent = t.name;
     teamCardNameEl.style.color = getOverallColor(t.overall);
-    teamSpriteEl.innerHTML = spriteSvgForTeam(t);
+    if (!renderTeamSpriteCanvas(teamSpriteEl, t, 190, 238)) {
+        teamSpriteEl.innerHTML = spriteSvgForTeam(t);
+        setTimeout(refreshTeamCard, 600);
+    }
     teamCardFooterEl.textContent = teamFooterLabelFor(id);
 
     const starCount = clamp(Math.round(t.overall / 20), 1, 5);
@@ -800,7 +803,7 @@ function updateReferee() {
     referee.vy = lerp(referee.vy, wantVy, 0.08);
     referee.x += referee.vx; referee.y += referee.vy;
     referee.moving = Math.hypot(referee.vx, referee.vy) > 0.35;
-    if (referee.moving) referee.animPhase += 0.32;
+    if (referee.moving) referee.animPhase += Math.hypot(referee.vx, referee.vy) * 0.145;
     // Olha para a bola, como um árbitro de verdade.
     const look = Math.hypot(focusX - referee.x, focusY - referee.y) || 1;
     referee.facingX = (focusX - referee.x) / look;
@@ -839,7 +842,7 @@ function awardCard(teamId, player, color) {
     }
 }
 
-function applyFoul(tackler, victim, kind) {
+function applyFoul(tackler, victim, kind, opts) {
     if (!tackler || !victim) return;
     const foulPack = {
         tackle: { msg: `${tackler.pname.toUpperCase()} COMETEU FALTA!`, card: 'yellow' }
@@ -857,10 +860,16 @@ function applyFoul(tackler, victim, kind) {
         ball.y = victim.y + (dirY / len) * 18;
     }
     if (typeof noteBallTouch === 'function') noteBallTouch(victim, 'foul');
-    awardCard(tackler.teamId, tackler, cfg.card);
+    // Cartão conforme o risco do lance (carrinho por trás/perto da área
+    // pune mais); sem opts, mantém o comportamento antigo.
+    const cardChance = opts && opts.cardChance != null ? opts.cardChance : 1;
+    if (Math.random() < cardChance) {
+        if (typeof tackleStats !== 'undefined') tackleStats.cards++;
+        awardCard(tackler.teamId, tackler, cfg.card);
+    }
     tackler.kickCooldown = 30;
     victim.kickCooldown = 14;
-    victim.poseKind = 'fall'; victim.poseTimer = 45; // só visual: caído após a falta
+    victim.poseKind = 'fall'; victim.poseTimer = 45; victim.poseDuration = 45; // só visual: caído após a falta
 }
 
 // Arquibancadas, torcida, placas e textura do gramado moram em
@@ -967,25 +976,31 @@ function drawReferee() {
     const x = sp.x, y = sp.y;
     const skin = '#c88958', hair = '#241a12';
 
-    ctx.fillStyle = 'rgba(0,0,0,0.38)';
-    ctx.beginPath(); ctx.ellipse(x, y + 17 * s, 13 * s, 5.5 * s, 0, 0, Math.PI * 2); ctx.fill();
-
     const svx = referee.facingX * CAM_AX + referee.facingY * CAM_BX;
     const svy = referee.facingX * CAM_AY + referee.facingY * CAM_BY;
     const view = svy < -0.32 ? (Math.abs(svx) > 0.75 ? 'diagBack' : 'back')
         : svy > 0.32 ? (Math.abs(svx) > 0.75 ? 'diagFront' : 'front') : 'side';
     const showingCard = referee.cardFlash > 0;
     const pose = showingCard ? 'card' : referee.moving ? 'run' : 'stand';
-    drawPlayer96Cached(ctx, x, y + 17 * s, 56 * s, {
-        view, pose, flip: svx < 0, phase: referee.animPhase,
-        number: 0, skin, hair,
-        kit: { shirt: '#15151c', shirt2: '#15151c', pattern: 'referee', shorts: '#0b0b10', sock: '#15151c', trim: '#FFEA00' },
-    });
+    const refKit = { shirt: '#15151c', shirt2: '#FFEA00', pattern: 'referee', shorts: '#0b0b10', sock: '#15151c', trim: '#FFEA00' };
+    const drewRef = typeof drawPlayerSpriteV2 === 'function' &&
+        drawPlayerSpriteV2(ctx, x, y + 17 * s, 70 * s, {
+            svx, svy, pose, flip: svx < 0, phase: referee.animPhase,
+            stateObj: referee, number: null, skin, hair, kit: refKit,
+        });
+    if (!drewRef) {
+        ctx.fillStyle = 'rgba(0,0,0,0.38)';
+        ctx.beginPath(); ctx.ellipse(x, y + 17 * s, 13 * s, 5.5 * s, 0, 0, Math.PI * 2); ctx.fill();
+        drawPlayer96Cached(ctx, x, y + 17 * s, 68 * s, {
+            view, pose, flip: svx < 0, phase: referee.animPhase,
+            number: 0, skin, hair, kit: refKit,
+        });
+    }
     if (showingCard) {
         // cartão na mão erguida (lado direito do sprite, espelha com flip)
         const dir = svx < 0 ? -1 : 1;
         const u = 56 * s / 48;
-        const cx = x + dir * 11.3 * u, cy = y + 17 * s - 51 * u;
+        const cx = x + dir * (drewRef ? 17 : 11.3) * u, cy = y + 17 * s - (drewRef ? 58 : 51) * u;
         ctx.fillStyle = referee.cardColor;
         ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 1;
         ctx.fillRect(cx - 2.2 * u, cy - 3.2 * u, 4.4 * u, 6.4 * u);
@@ -1271,7 +1286,7 @@ function handleIntroAnimation() {
                 p.x += dx / dist * stepLen;
                 p.y += dy / dist * stepLen;
                 p.facingX = dx / dist; p.facingY = dy / dist;
-                p.moving = true; p.animPhase += 0.42;
+                p.moving = true; p.animPhase += stepLen * 0.11;
                 done = false;
             } else {
                 p.x = p.lineupX; p.y = p.lineupY;
@@ -1335,8 +1350,41 @@ function gameLoop() {
     requestAnimationFrame(gameLoop);
 }
 
+let spritesWaitStartedAt = 0;
 function step() {
+    // Não começa entrada/partida com o modelo antigo só porque as
+    // folhas do pack ainda estão baixando: espera com aviso na tela.
+    // Se alguma folha falhar (status 'error') ou demorar demais,
+    // segue com o fallback, sem travar.
+    if (typeof playerSpritesV2Status === 'function' &&
+        playerSpritesV2Status() === 'loading' &&
+        (matchState.startsWith('INTRO_') || matchState === 'PLAYING' || matchState === 'PENALTIES')) {
+        if (!spritesWaitStartedAt) spritesWaitStartedAt = Date.now();
+        if (Date.now() - spritesWaitStartedAt < 20000) {
+            ctx.save();
+            ctx.fillStyle = '#0d2a18';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '16px "Press Start 2P", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('CARREGANDO JOGADORES...', canvas.width / 2, canvas.height / 2);
+            ctx.restore();
+            return;
+        }
+    } else spritesWaitStartedAt = 0;
     const time = Date.now() / 1000;
+    // Diagnóstico temporário do carregamento de sprites (canto da tela).
+    if (typeof playerSpritesV2Debug === 'function' &&
+        (matchState.startsWith('INTRO_') || matchState === 'PLAYING')) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(0,0,0,0.65)';
+        ctx.fillRect(6, 86, 430, 20);
+        ctx.fillStyle = '#7dff9a';
+        ctx.font = '13px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(playerSpritesV2Debug(), 12, 100);
+        ctx.restore();
+    }
 
     let dEng = Infinity, dFla = Infinity, cEng = null, cFla = null;
     allPlayers.forEach(p => {
@@ -1504,12 +1552,40 @@ const MENU_SHOWCASE_SECONDS = 30;
 let menuShowcaseIndex = 0;
 let menuShowcaseElapsed = 0;
 
+// Jogador grande do pack (menu/seleção de time) num canvas, com o
+// uniforme do time. Retorna false se as folhas ainda não carregaram.
+function renderTeamSpriteCanvas(wrap, team, w, h) {
+    if (!wrap || typeof drawPlayerSpriteV2 !== 'function') return false;
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    if (c.style) { c.style.width = '100%'; c.style.height = '100%'; c.style.imageRendering = 'pixelated'; }
+    const g = c.getContext('2d');
+    const drew = drawPlayerSpriteV2(g, w / 2, h - 8, h * 0.92, {
+        dir: 0, pose: 'stand', smooth: false, number: 10,
+        skin: '#c88958', hair: '#241a12',
+        kit: {
+            shirt: team.shirt, shirt2: team.shirt2 || team.trim,
+            pattern: team.pattern || 'solid', shorts: team.shorts,
+            sock: team.sock, trim: team.trim,
+        },
+    });
+    if (!drew) return false;
+    wrap.innerHTML = '';
+    wrap.appendChild(c);
+    return true;
+}
 function renderMenuShowcase() {
     const wrap = document.getElementById('menu-showcase-player');
     if (!wrap || MENU_SHOWCASE_TEAMS.length === 0) return;
     const [id, kind] = MENU_SHOWCASE_TEAMS[menuShowcaseIndex % MENU_SHOWCASE_TEAMS.length];
     const team = teamsData[id];
-    wrap.innerHTML = spriteSvgForTeam(team);
+    if (!renderTeamSpriteCanvas(wrap, team, 238, 298)) {
+        wrap.innerHTML = spriteSvgForTeam(team);
+        setTimeout(() => {
+            const menu = document.getElementById('main-menu');
+            if (menu && menu.style.display !== 'none') renderMenuShowcase();
+        }, 600);
+    }
     wrap.classList.remove('swap');
     void wrap.offsetWidth; // reinicia a animação de troca
     wrap.classList.add('swap');

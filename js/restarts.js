@@ -402,7 +402,7 @@ function executeRestart(state, strong) {
     if (typeof pendingOffside !== 'undefined') pendingOffside = null;
 
     state.taker.poseKind = state.type === 'THROW_IN' ? 'pass' : 'shoot';
-    state.taker.poseTimer = 24;
+    state.taker.poseTimer = 24; state.taker.poseDuration = 24;
     state.taker.facingX = dx / dist;
     state.taker.facingY = dy / dist;
     state.taker.kickCooldown = 26;
@@ -438,7 +438,7 @@ function moveRestartPlayers(state) {
             p.x += p.vx; p.y += p.vy;
             p.facingX = dx / dist; p.facingY = dy / dist;
             p.moving = true;
-            p.animPhase += 0.34;
+            p.animPhase += stepLen * 0.11;
         } else {
             p.x = target.x; p.y = target.y;
             p.vx = 0; p.vy = 0; p.moving = false;

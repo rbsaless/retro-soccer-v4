@@ -625,12 +625,20 @@ function updatePenaltyShootout() {
                 ball.y += (ps.dive.col - 1 || 1) * deflect * 90;
                 ball.z = Math.max(0, ball.z - deflect * 18);
             }
+            if (ps.shooter && t >= 0.32 && ps.shooter.poseKind !== 'kick') {
+                ps.shooter.poseKind = 'kick'; ps.shooter.poseTimer = 14; ps.shooter.poseDuration = 14;
+            }
             if (ps.goalkeeper) {
                 const diveT = clamp((t - 0.36) / 0.34, 0, 1);
                 ps.goalkeeper.y = lerp(FIELD_MID_Y, FIELD_MID_Y + (ps.dive.col - 1) * 88, diveT);
                 ps.goalkeeper.x = FIELD_RIGHT - 26 + diveT * 8;
                 ps.goalkeeper.moving = diveT > 0 && diveT < 1;
                 ps.goalkeeper.animPhase += 0.3;
+                if (ps.dive.col !== 1) {
+                    ps.goalkeeper.poseKind = 'gkDive';
+                    ps.goalkeeper.poseDuration = 44;
+                    ps.goalkeeper.poseTimer = Math.max(1, Math.round(44 * (1 - diveT)));
+                }
             }
         }
         if (--ps.timer <= 0) finishPenaltyKick();

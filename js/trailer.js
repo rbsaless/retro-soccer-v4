@@ -548,6 +548,17 @@ function trailerEnterScene(scene) {
 function trailerLoop() {
     if (!trailerActive) { trailerLoopRunning = false; return; }
     trailerLoopRunning = true;
+    // Trailer também espera as folhas do pack (sem modelo antigo).
+    if (typeof playerSpritesV2Status === 'function' && playerSpritesV2Status() === 'loading') {
+        ctx.fillStyle = '#0d2a18';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '16px "Press Start 2P", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('CARREGANDO JOGADORES...', canvas.width / 2, canvas.height / 2);
+        requestAnimationFrame(trailerLoop);
+        return;
+    }
 
     const scene = TRAILER_SCENES[trailerSceneIndex];
     const progress = 1 - (trailerTimer / scene.duration);

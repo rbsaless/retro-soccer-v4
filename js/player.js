@@ -388,6 +388,10 @@ function chooseAttackOption(options) {
     return options.reduce((a, b) => (b.score > a.score ? b : a));
 }
 
+// Carrinhos da CPU: relógio do último por time + contadores p/ calibragem.
+let cpuSlideTeamAt = { 1: null, 2: null };
+let tackleStats = { cpuSlides: 0, cpuSuccess: 0, cpuFouls: 0, cards: 0 };
+
 class Player {
     // squadPlayer: { name, number, pos, attrs: {PAS,PAC,CHU,DRI,DEF,FIS,GOL}, overall }
     // vem do elenco de 22 jogadores gerado em squad.js (generateSquadForTeam)
@@ -400,7 +404,7 @@ class Player {
         // goleiro sempre camisa lisa de manga comprida com luvas.
         this.kitPattern = role === 'GK' ? 'solid' : ((kitInfo && kitInfo.pattern) || 'solid');
         this.shirt2 = (kitInfo && kitInfo.shirt2) || trim;
-        this.poseKind = null; this.poseTimer = 0; // pose visual temporária (passe/carrinho/queda)
+        this.poseKind = null; this.poseTimer = 0; this.poseDuration = 0; // pose visual temporária (passe/carrinho/queda)
         this.teamId = teamId; this.role = role;
         this.number = squadPlayer.number;
         this.pname = squadPlayer.name;
@@ -415,7 +419,7 @@ class Player {
         this.sprintTrail = [];
         this.isChargingShoot = false; this.chargeAmount = 0;
         this.shootKeyWasDown = false; this.passKeyWasDown = false; this.launchKeyWasDown = false; this.tackleKeyWasDown = false;
-        this.kickCooldown = 0;
+        this.kickCooldown = 0; this.slideCooldown = 0;
         this.attackDir = (teamId === teamDefendingLeft) ? 1 : -1;
         this.cardState = { yellow: 0, red: false };
         this.isSentOff = false;
@@ -443,6 +447,7 @@ class Player {
 
     update(teamHasPossession) {
         if (this.poseTimer > 0) this.poseTimer--;
+        if (this.slideCooldown > 0) this.slideCooldown--;
         if (this.recoveryTimer > 0) this.recoveryTimer--;
         if (matchState !== 'PLAYING' && matchState !== 'HALFTIME' && matchState !== 'FULLTIME') return;
         if (typeof restartState !== 'undefined' && restartState) return;
@@ -480,6 +485,22 @@ class Player {
         let isSprinting = false;
         const distToBall = Math.hypot(ball.x - this.x, ball.y - this.y);
 
+        // Cabeceio: bola alta descendo perto do jogador vira cabeçada
+        // (afasta no sentido do ataque), com a pose própria do pack.
+        if (!ball.owner && this.role !== 'GK' && ball.z > 24 && ball.z < 54 &&
+            ball.vz < 1.2 && distToBall < 34 && this.kickCooldown <= 0 &&
+            (ball.intendedReceiver === this || ball.lastTouchTeam !== this.teamId)) {
+            this.poseKind = 'header'; this.poseTimer = 16; this.poseDuration = 16;
+            this.facingX = this.attackDir; this.facingY *= 0.4;
+            const fl = Math.hypot(this.facingX, this.facingY) || 1;
+            ball.vx = (this.facingX / fl) * 9.5;
+            ball.vy = (this.facingY / fl) * 9.5 + (Math.random() * 2 - 1) * 2.5;
+            ball.vz = 2.6; ball.intendedReceiver = null; ball.shotInfo = null;
+            if (typeof noteBallTouch === 'function') noteBallTouch(this, 'header');
+            globalPossession = this.teamId;
+            this.kickCooldown = 30;
+        }
+
         const captureRadius = ball.intendedReceiver === this ? 34 : (this.role === 'GK' ? 42 : 22);
         if (!ball.owner && ball.z < (this.role === 'GK' ? GOAL_CROSSBAR_Z + 2 : 34) && distToBall < captureRadius && this.kickCooldown <= 0) {
             const ballSpeed = Math.hypot(ball.vx, ball.vy);
@@ -499,7 +520,8 @@ class Player {
                     - angleQuality * 0.34
                     - Math.max(0, ball.z - 24) * 0.006;
                 saveChance = clamp(saveChance, 0.04, 0.94);
-                this.poseKind = 'gkDive'; this.poseTimer = 24;
+                if (angleQuality < 0.22 && ball.z < 18) { this.poseKind = 'gkReady'; this.poseTimer = 18; this.poseDuration = 18; }
+                else { this.poseKind = 'gkDive'; this.poseTimer = 24; this.poseDuration = 24; }
                 if (Math.random() < saveChance) {
                     const catchChance = clamp(0.72 - Math.max(0, ballSpeed - 16) * 0.035 -
                         angleQuality * 0.28 + (gol - 65) * 0.004, 0.08, 0.82);
@@ -538,7 +560,7 @@ class Player {
                     ball.isSupercharged = false;
                     if (typeof noteBallTouch === 'function') noteBallTouch(this, 'block');
                     this.kickCooldown = 22;
-                    this.poseKind = 'tackle'; this.poseTimer = 16;
+                    this.poseKind = 'tackle'; this.poseTimer = 16; this.poseDuration = 16;
                 } else {
                     this.kickCooldown = 36;
                 }
@@ -633,6 +655,7 @@ class Player {
             else if (this.passKeyWasDown) { this.tryToKickBall('pass'); this.passKeyWasDown = false; }
         } else {
             const diff = cpuDifficultyFor(this);
+            this.maybeCpuSlideTackle(diff);
             const tac = tacticsForPlayer(this);
             const oppTac = effectiveTactics(this.teamId === 1 ? 2 : 1);
             const pressCapacity = 0.62 + 0.38 * Math.pow(this.stamina / 100, 1.15);
@@ -1058,7 +1081,7 @@ class Player {
         this.vx = lerp(this.vx, targetVx, lf); this.vy = lerp(this.vy, targetVy, lf);
 
         this.moving = Math.hypot(this.vx, this.vy) > 0.3;
-        if (this.moving) this.animPhase += 0.35 * (isSprinting ? 1.6 : 1);
+        if (this.moving) this.animPhase += Math.hypot(this.vx, this.vy) * 0.145; // ciclo de corrida pela distância: sem patinar
 
         this.x += this.vx; this.y += this.vy;
         if (ball.gkHands && ball.owner && ball.owner.teamId !== this.teamId && this.role !== 'GK') {
@@ -1089,7 +1112,7 @@ class Player {
                 this.vx = (dirX / dist) * speed; this.vy = (dirY / dist) * speed;
                 this.facingX = dirX / dist; this.facingY = dirY / dist;
                 this.x += this.vx; this.y += this.vy;
-                this.moving = true; this.animPhase += 0.4;
+                this.moving = true; this.animPhase += speed * 0.145;
             } else { this.vx = 0; this.vy = 0; this.moving = false; }
         } else {
             this.vx = lerp(this.vx, 0, 0.1); this.vy = lerp(this.vy, 0, 0.1);
@@ -1098,9 +1121,50 @@ class Player {
         }
     }
 
-    tryTackle() {
+    // Carrinho da CPU: último recurso contextual, sem spam. Só quando o
+    // portador escapou/perto da área/contra-ataque, de frente e com chance
+    // real de acertar a bola; cooldown por jogador e por time.
+    maybeCpuSlideTackle(diff) {
+        if (this.role === 'GK' || this.isSentOff || this.kickCooldown > 0 ||
+            this.slideCooldown > 0 || this.poseTimer > 0) return;
+        const carrier = ball.owner;
+        if (!carrier || carrier.teamId === this.teamId || carrier.role === 'GK') return;
+        if (typeof cpuSlideTeamAt !== 'undefined' &&
+            cpuSlideTeamAt[this.teamId] != null &&
+            matchTimer > cpuSlideTeamAt[this.teamId] - 9) return; // ~9s de relógio entre carrinhos do time
+        const dx = carrier.x - this.x, dy = carrier.y - this.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 20 || dist > 78) return;
+        const facingDot = (this.facingX * dx + this.facingY * dy) / (dist || 1);
+        if (facingDot < 0.35) return; // sem ângulo: não vai
+        const behind = (this.x - carrier.x) * carrier.attackDir < -8;
+        if (behind) return; // por trás é falta/cartão: a CPU evita
+        const ownGoalX = this.teamId === teamDefendingLeft ? FIELD_LEFT : FIELD_RIGHT;
+        const carrierToGoal = Math.abs(ownGoalX - carrier.x);
+        const carrierSpeed = Math.hypot(carrier.vx, carrier.vy);
+        const defendersBack = allPlayers.filter(p => p.teamId === this.teamId &&
+            p.role !== 'GK' && (p.x - carrier.x) * carrier.attackDir < 0).length;
+        let danger = 0;
+        if (carrierToGoal < PENALTY_BOX_DEPTH + 260) danger += 0.45;      // perto da área
+        if (carrierSpeed > 2.6 && defendersBack <= 2) danger += 0.4;      // contra-ataque
+        if ((carrier.x - this.x) * carrier.attackDir > 6) danger += 0.3;  // escapou do marcador
+        if (carrierToGoal < FIELD_W * 0.32) danger += 0.25;
+        if (danger < 0.45) return;
+        const defSkill = (this.attrs && this.attrs.DEF) || 55;
+        const chance = clamp(0.024 * danger * diff.tackleMod *
+            (0.7 + defSkill / 160), 0, 0.05); // por quadro, na janela curta
+        if (Math.random() > chance) return;
+        this.slideCooldown = 600; // ~10s por jogador
+        if (typeof cpuSlideTeamAt !== 'undefined') cpuSlideTeamAt[this.teamId] = matchTimer;
+        this.facingX = dx / dist; this.facingY = dy / dist;
+        this.tryTackle({ cpu: true, range: 82, danger });
+    }
+
+    tryTackle(opts) {
+        opts = opts || {};
         if (this.isSentOff || this.kickCooldown > 0) return;
-        this.poseKind = 'tackle'; this.poseTimer = 16;
+        this.poseKind = 'tackle'; this.poseTimer = 16; this.poseDuration = 16;
+        if (opts.cpu && typeof tackleStats !== 'undefined') tackleStats.cpuSlides++;
 
         let bestTarget = null, bestDist = Infinity;
         allPlayers.forEach(p => {
@@ -1109,36 +1173,46 @@ class Player {
             if (d < bestDist) { bestDist = d; bestTarget = p; }
         });
 
-        if (!bestTarget || bestDist > 24) return;
+        if (!bestTarget || bestDist > (opts.range || 24)) return;
 
-        const ballNearby = Math.hypot(ball.x - this.x, ball.y - this.y) < 18 ||
+        const ballNearby = Math.hypot(ball.x - this.x, ball.y - this.y) < (opts.cpu ? 46 : 18) ||
             (ball.owner && ball.owner === bestTarget) ||
             Math.hypot(ball.x - bestTarget.x, ball.y - bestTarget.y) < 18;
 
         if (ballNearby) {
             const defSkill = (this.attrs && this.attrs.DEF) || 55;
             const driSkill = (bestTarget.attrs && bestTarget.attrs.DRI) || 55;
-            const stealChance = clamp(0.45 + (defSkill - driSkill) * 0.013, 0.18, 0.88);
+            let stealChance = clamp(0.45 + (defSkill - driSkill) * 0.013, 0.18, 0.88);
+            if (opts.cpu) {
+                // De frente e perto acerta mais; longe/no limite, erra e faz falta.
+                stealChance = clamp(stealChance + 0.16 - Math.max(0, bestDist - 34) * 0.008, 0.15, 0.92);
+            }
             if (Math.random() < stealChance) {
-                ball.owner = this;
+                if (opts.cpu && typeof tackleStats !== 'undefined') tackleStats.cpuSuccess++;
+                ball.owner = bestDist < 32 ? this : null;
                 ball.x = bestTarget.x; ball.y = bestTarget.y;
-                ball.vx = (bestTarget.x - this.x) * 0.25 + this.facingX * 6;
-                ball.vy = (bestTarget.y - this.y) * 0.25 + this.facingY * 6;
+                ball.vx = (bestTarget.x - this.x) * 0.25 + this.facingX * 7;
+                ball.vy = (bestTarget.y - this.y) * 0.25 + this.facingY * 7;
                 ball.vz = 2;
+                ball.intendedReceiver = null;
                 ball.isSupercharged = false; ball.shotInfo = null;
                 if (typeof noteBallTouch === 'function') noteBallTouch(this, 'tackle');
                 if (typeof noteOffsideOpponentTouch === 'function') noteOffsideOpponentTouch(this);
                 globalPossession = this.teamId;
-                activePlayer = this;
-                this.kickCooldown = 18;
-                bestTarget.kickCooldown = 10;
-                matchMessage = `${this.pname.toUpperCase()} ROUBA A BOLA!`;
+                if (this.teamId === 1) activePlayer = this;
+                this.kickCooldown = 22;
+                bestTarget.kickCooldown = 12;
+                matchMessage = `${this.pname.toUpperCase()} ROUBA A BOLA NO CARRINHO!`;
                 messageTimer = 80;
                 return;
             }
         }
 
-        applyFoul(this, bestTarget, 'tackle');
+        if (opts.cpu && typeof tackleStats !== 'undefined') tackleStats.cpuFouls++;
+        const behind = (this.x - bestTarget.x) * bestTarget.attackDir < -8;
+        applyFoul(this, bestTarget, 'tackle', {
+            cardChance: behind ? 0.8 : (opts.danger > 0.9 ? 0.5 : 0.34),
+        });
     }
 
     tryToKickBall(actionType) {
@@ -1220,7 +1294,7 @@ class Player {
             ball.vx = Math.cos(shotAngle) * power; ball.vy = Math.sin(shotAngle) * power; ball.vz = loft;
             ball.isSupercharged = charge > 0.62;
             ball.owner = null; ball.intendedReceiver = null; ball.gkHands = false; this.kickCooldown = 20; globalPossession = this.teamId;
-            this.poseKind = 'kick'; this.poseTimer = 14;
+            this.poseKind = 'kick'; this.poseTimer = 14; this.poseDuration = 14;
             if (this.teamId === 1) stats.shots1++; else stats.shots2++;
             return;
         } else if (actionType === 'pass') {
@@ -1315,6 +1389,7 @@ class Player {
         ball.isSupercharged = !!(aiShotInfo && aiShotInfo.charge > 0.62); ball.owner = null; ball.gkHands = false; this.kickCooldown = 18; globalPossession = this.teamId;
         this.poseKind = (actionType === 'pass' || aiKickType === 'PASS') ? 'pass' : 'kick';
         this.poseTimer = this.poseKind === 'pass' ? 11 : 14;
+        this.poseDuration = this.poseTimer;
         if (actionType === 'launch') ball.intendedReceiver = null;
         // Finalização conta quando a bola é chutada em direção ao gol
         // adversário de perto o bastante, venha de chute, passe ou chutão.
@@ -1345,9 +1420,6 @@ class Player {
             });
         }
 
-        ctx.fillStyle = 'rgba(0,0,0,0.38)';
-        ctx.beginPath(); ctx.ellipse(x, y + 17 * s, 13 * s, 5.5 * s, 0, 0, Math.PI * 2); ctx.fill();
-
         const showBlueRing = (this === activePlayer) && !isGoalScored;
         const showRedRing = !isGoalScored && !showBlueRing && this === closestToBall[2] && isHumanPlaying();
         if (showBlueRing || showRedRing) {
@@ -1370,21 +1442,43 @@ class Player {
             (matchState === 'PENALTIES' && this.moving && Math.abs(this.vy) > 0.5));
         let pose;
         if (celebrating) pose = 'celebrate';
+        else if (this.isChargingShoot) pose = 'kickPrep';
         else if (this.poseTimer > 0 && this.poseKind) pose = this.poseKind;
         else if (gkDiving) pose = 'gkDive';
         else if (this.kickCooldown > 13) pose = 'kick';
         else if (this.moving) pose = 'run';
         else if (isGK) pose = 'gkReady';
         else pose = 'stand';
-        drawPlayer96Cached(ctx, x, y + 17 * s - jump, 56 * s, {
-            view, pose, flip: svx < 0, phase: this.animPhase,
-            number: this.number, skin: this.skinTone, hair: this.hairColor,
-            longSleeve: isGK, gloves: isGK,
-            kit: {
-                shirt: this.shirt, shirt2: this.shirt2, pattern: this.kitPattern,
-                shorts: this.shorts, sock: this.sock, trim: this.trim,
-            },
-        });
+        const kit = {
+            shirt: this.shirt, shirt2: this.shirt2, pattern: this.kitPattern,
+            shorts: this.shorts, sock: this.sock, trim: this.trim,
+        };
+        // Modelo novo do pack de sprites (8 direções, corrida de 8 quadros,
+        // chute em 4 tempos, comemoração). A folha já traz a sombra.
+        const drewSprite = typeof drawPlayerSpriteV2 === 'function' &&
+            drawPlayerSpriteV2(ctx, x, y + 17 * s - jump, 70 * s, {
+                svx, svy, pose, flip: svx < 0, phase: this.animPhase,
+                poseTimer: this.poseTimer, poseDuration: this.poseDuration,
+                charge: clamp((this.chargeAmount || 0) / 42, 0, 1),
+                stateObj: this,
+                // Mergulho sempre de frente p/ câmera, corpo estendido na
+                // horizontal da tela p/ o lado da bola (leitura clássica).
+                dir: pose === 'gkDive' ? 0 : null,
+                diveFlip: pose === 'gkDive' &&
+                    ((ball.x - this.x) * CAM_AX + (ball.y - this.y) * CAM_BX) < 0,
+                number: this.number, skin: this.skinTone, hair: this.hairColor,
+                longSleeve: isGK, gloves: isGK, kit,
+            });
+        if (!drewSprite) {
+            ctx.fillStyle = 'rgba(0,0,0,0.38)';
+            ctx.beginPath(); ctx.ellipse(x, y + 17 * s, 13 * s, 5.5 * s, 0, 0, Math.PI * 2); ctx.fill();
+            drawPlayer96Cached(ctx, x, y + 17 * s - jump, 68 * s, {
+                view, pose: pose === 'kickPrep' ? 'kick' : pose,
+                flip: svx < 0, phase: this.animPhase,
+                number: this.number, skin: this.skinTone, hair: this.hairColor,
+                longSleeve: isGK, gloves: isGK, kit,
+            });
+        }
         if (celebrating && Math.floor(Date.now() / 250) % 2 === 0) {
             ctx.fillStyle = 'rgba(255,255,255,0.5)';
             ctx.font = `${9 * s}px "Press Start 2P"`;

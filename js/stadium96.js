@@ -772,16 +772,23 @@ function drawWarmingReserves(time) {
         const x = runner.baseX + Math.sin(time * 0.55 + runner.phase) * 72;
         const p = worldToScreen(x, FIELD_BOTTOM + 45);
         if (p.x < -60 || p.x > canvas.width + 60 || p.y < -70 || p.y > canvas.height + 70) return;
-        drawPlayer96Cached(ctx, p.x, p.y + 16, 42, {
-            view: 'side', pose: 'run', flip: Math.cos(time * 0.55 + runner.phase) < 0,
+        const kit = {
+            shirt: runner.team.shirt, shirt2: runner.team.shirt2 || runner.team.trim,
+            pattern: runner.team.pattern || 'solid', shorts: runner.team.shorts,
+            sock: runner.team.sock, trim: runner.team.trim,
+        };
+        const skin = ['#e0a97a', '#8d5a3b', '#c88958', '#6e4028'][i];
+        const runDir = Math.cos(time * 0.55 + runner.phase) < 0 ? -1 : 1;
+        const drew = typeof drawPlayerSpriteV2 === 'function' &&
+            drawPlayerSpriteV2(ctx, p.x, p.y + 16, 53, {
+                dir: runDir < 0 ? 6 : 2, pose: 'run', flip: runDir < 0,
+                phase: time * 5.2 + runner.phase, number: 12 + i,
+                skin, hair: '#1c1410', kit,
+            });
+        if (!drew) drawPlayer96Cached(ctx, p.x, p.y + 16, 51, {
+            view: 'side', pose: 'run', flip: runDir < 0,
             phase: time * 9 + runner.phase, number: 12 + i,
-            skin: ['#e0a97a', '#8d5a3b', '#c88958', '#6e4028'][i],
-            hair: '#1c1410', longSleeve: false, gloves: false,
-            kit: {
-                shirt: runner.team.shirt, shirt2: runner.team.shirt2 || runner.team.trim,
-                pattern: runner.team.pattern || 'solid', shorts: runner.team.shorts,
-                sock: runner.team.sock, trim: runner.team.trim,
-            },
+            skin, hair: '#1c1410', longSleeve: false, gloves: false, kit,
         });
     });
 }
@@ -998,7 +1005,26 @@ function drawGoalPresentationBackdrop(time) {
 
 const presentationSpriteCache = new Map();
 function drawPresentationPlayer(player, x, groundY, height, pose, flip, view) {
-    if (!player || typeof drawPlayer96 !== 'function') return;
+    if (!player) return;
+    // Cena do gol com o modelo novo do pack (a folha já traz a sombra).
+    if (typeof drawPlayerSpriteV2 === 'function') {
+        const dir = view === 'back' ? 4
+            : view === 'diagBack' ? (flip ? 5 : 3)
+            : view === 'side' ? (flip ? 6 : 2)
+            : view === 'diagFront' ? (flip ? 7 : 1) : 0;
+        const drew = drawPlayerSpriteV2(ctx, x, groundY, height, {
+            dir, pose, flip: !!flip, smooth: false,
+            phase: player.animPhase || 0,
+            number: player.number, skin: player.skinTone, hair: player.hairColor,
+            longSleeve: player.role === 'GK', gloves: player.role === 'GK',
+            kit: {
+                shirt: player.shirt, shirt2: player.shirt2, pattern: player.kitPattern,
+                shorts: player.shorts, sock: player.sock, trim: player.trim,
+            },
+        });
+        if (drew) return;
+    }
+    if (typeof drawPlayer96 !== 'function') return;
     ctx.fillStyle = 'rgba(0,0,0,0.38)';
     ctx.beginPath();
     ctx.ellipse(x, groundY + 4, height * 0.30, height * 0.055, 0, 0, Math.PI * 2);
